@@ -448,9 +448,11 @@
 	};
 };
 
+#if ETHOSU_NPU_ENABLED
 &ethosu_npu {
 	status = ETHOSU_NPU_STATUS;
 };
+#endif
 
 &pinmux {
 	/*

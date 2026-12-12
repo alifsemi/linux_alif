@@ -131,20 +131,6 @@
 		#size-cells = <1>;
 		ranges;
 
-		/* Reserved memory for Ethos-U85 NPU operations - WITHIN HyperRAM */
-		ethosu_reserved: ethosu@22000000 {
-			compatible = "shared-dma-pool";
-			reg = <0x22000000 0x1000000>; /* 16MB within HyperRAM */
-			no-map;
-		};
-
-		/* Ethos-U85 dedicated SRAM pool */
-		ethosu_sram: ethosu_sram@2300000 {
-			compatible = "shared-dma-pool";
-			reg = <0x2300000 0x60000>; /* 384KB within SRAM  */
-			no-map;
-		};
-
 		/* CPI AXI dump pool. CPI cannot master HyperRAM, so this
 		 * stays in SRAM0.
 		 */
@@ -1822,45 +1808,9 @@
 			clocks = <&psclks ENSEMBLE_DMA_ENA_CLK>;
 			clock-names = "apb_pclk";
 		};
-
-		/* Ethos-U85 NPU - ARM Driver Stack */
-		ethosu_npu: ethosu@49042000 {
-			#address-cells = <1>;
-			#size-cells = <1>;
-			compatible = "arm,ethosu-direct";
-			reg = <0x49042000 0x2000>;
-			interrupts = <GIC_SPI 355 IRQ_TYPE_LEVEL_HIGH>;
-			interrupt-names = "irq";
-			clocks = <&psclks ENSEMBLE_SYST_ACLK>, <&psclks ENSEMBLE_SYST_PCLK>;
-			clock-names = "core", "apb";
-			memory-region = <&ethosu_reserved>;
-			sram = <&ethosu_sram>;
-			/* <npu_addr cpu_addr size>: HyperRAM pool + SRAM pool */
-			dma-ranges = <0x22000000 0x22000000 0x1000000>,
-					<0x02300000 0x02300000 0x60000>;
-			/* REGIONCFG: region k -> MEM_ATTR[n] index (NOT a port).
-			 * r0 weights, r1 scratch, r3 ifm, r4 ofm -> MEM_ATTR0 (EXT)
-			 * r2 scratch_fast (SRAM pool)            -> MEM_ATTR2 (SRAM)
-			 */
-			region-cfgs = <0 0 2 0 0 0 0 0>;
-			/* command stream fetch uses MEM_ATTR1 (EXT / HyperRAM) */
-			cs-region = <1>;
-			status = "disabled";
-			ethosu_mem_config {
-				compatible = "arm,ethosu-mem-config";
-				/* <beats outstanding_read outstanding_write> */
-				sram = <0 64 32>;
-				ext  = <1 64 32>;
-				/* <mem_domain mem_type axi_port>,
-				 * axi_port 0 = AXI_SRAM, 1 = AXI_EXT
-				 * MEM_ATTR0, MEM_ATTR1: HyperRAM via AXI_EXT
-				 * MEM_ATTR2, MEM_ATTR3: on-chip SRAM via AXI_SRAM
-				 */
-				configs = <0 0 1>,
-					<0 0 1>,
-					<0 0 0>,
-					<0 0 0>;
-			};
-		};
 	};
 };
+
+#if ETHOSU_NPU_ENABLED
+#include "ethosu.dtsi"
+#endif

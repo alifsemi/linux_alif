@@ -167,4 +167,5 @@
 
 /* Ethosu NPU */
 #define ETHOSU_NPU_STATUS "disabled"
+#define ETHOSU_NPU_ENABLED 0
 #endif /* __DEVKIT_DCT_H__ */
